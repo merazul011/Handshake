@@ -9,6 +9,38 @@ Handshake lets you send files between **Windows, macOS and Linux** computers on 
 
 Built for Computer Networks (003284-008), Assignment No. 4, Sejong University.
 
+## Screenshots
+
+**The app sending a file** (macOS)
+
+![Handshake sending a file](screenshot-1-app.png)
+
+**Windows finds the Mac automatically over UDP**
+
+![Windows laptop showing the Mac under Nearby](screenshot-2-windows.png)
+
+**Phone mode: an iPhone opened the page from the QR code**
+
+![Activity log showing the iPhone connection](screenshot-3-phone.png)
+
+### Wireshark proof
+
+**UDP discovery:** a beacon every second to `255.255.255.255:50100`, with the `HANDSHAKE|...` message inside
+
+![UDP beacons in Wireshark](screenshot-4-udp.png)
+
+**TCP 3-way handshake:** SYN, SYN-ACK, ACK, then the offer, the accept and the file data
+
+![TCP handshake in Wireshark](screenshot-5-tcp-handshake.png)
+
+**Follow TCP Stream:** the offer (red), the accept (blue), then the JPEG data
+
+![Follow TCP Stream](screenshot-6-tcp-stream.png)
+
+**End of the transfer:** data segments, ACKs, and FIN from both sides
+
+![TCP FIN in Wireshark](screenshot-7-tcp-fin.png)
+
 ---
 
 ## The problem
