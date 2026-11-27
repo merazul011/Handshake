@@ -44,7 +44,7 @@ Every device sends a small **beacon** to `255.255.255.255` (everyone on the netw
 HANDSHAKE|a1b2c3d4|Ali-MacBook|50101|macOS
           (id)     (name)      (TCP port) (OS)
 ```
-Every device also listens on UDP port 50100 and builds a **live list of nearby devices**. If a device is silent for 4 seconds, it is removed from the list.
+Every device also listens on UDP port 50100 and builds a **live list of nearby devices**. If a device is silent for 10 seconds, it is removed from the list (hotspots can delay broadcasts, so a shorter limit made devices flicker).
 
 **Why UDP?** We don't know who is nearby yet, so we can't open a TCP connection to them. UDP can **broadcast** to everyone without a connection. If one beacon is lost, nothing breaks, because the next one comes 1 second later. Resending an old "I'm here" message (like TCP would) would be useless.
 
@@ -180,6 +180,14 @@ python handshake.py send somefile.txt --to Test1
 ---
 
 ## Testing done
+
+### On real devices
+- **macOS ↔ Windows:** my MacBook and a friend's Windows laptop found each other automatically over UDP on a phone hotspot.
+- **File transfer (macOS):** a photo was sent and received, with "SHA-256 match" on the receiving side.
+- **Phone mode:** an iPhone scanned the QR code, opened the page and received a file shared from the laptop.
+- **Wireshark:** I captured the UDP beacons to `255.255.255.255:50100`, the TCP 3-way handshake (SYN, SYN-ACK, ACK), the offer and accept messages with *Follow TCP Stream*, the data segments with ACKs, and the FIN packets at the end.
+
+### Automated tests
 - Discovery: two receivers were found automatically by a third device over UDP.
 - A 24 MB file plus two small files were sent, and the received file was **byte-for-byte identical** (checked with `cmp`).
 - A duplicate name was saved as `note (1).txt`.
@@ -190,13 +198,20 @@ python handshake.py send somefile.txt --to Test1
 
 ---
 
-## How I used Agentic AI
+## Development process
 
-I used Claude (an agentic AI assistant) as a development partner. It helped me choose the project idea, designed the protocol (UDP discovery + TCP transfer + SHA-256 check), wrote the code, and **ran its own tests**, including attack cases like dangerous file names and broken transfers. It also found and fixed problems during testing, for example:
-- the send-only command was announcing itself as a receiver, so other devices could see a device that couldn't receive files
-- a failed transfer was deleting other transfers' half-finished files
+I built Handshake using Agentic AI (Claude) as a development partner, as the assignment asks.
 
-*(Add your own notes here: what you asked, what you changed yourself, what bugs you found, and what you learned.)*
+- **Idea and direction:** I chose to build a cross-platform file sharing app and named it *Handshake*, after the TCP 3-way handshake.
+- **Building step by step:** I worked with the AI to plan the protocol (UDP for discovery, TCP for files) and to write and improve the code. I checked each version by running it myself.
+- **Testing on real devices:** I tested on my MacBook, a friend's Windows laptop and my iPhone, and captured the traffic in Wireshark.
+- **Improving it:** from my testing, I asked for changes: a more modern design, a real Mac app instead of using Terminal, phone support with a QR code, and fixes for problems I found on a hotspot network.
+
+### What I learned
+- Discovery fits UDP: no connection is needed, and a lost beacon doesn't matter.
+- Files need TCP: every byte must arrive, in the right order.
+- TCP is a byte stream, so an app needs its own message framing.
+- Real networks are not perfect: campus Wi-Fi can block broadcasts, and firewalls can block incoming connections.
 
 ## Ideas for the future
 - Send whole folders

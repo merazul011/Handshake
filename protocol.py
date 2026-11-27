@@ -1,13 +1,17 @@
 import hashlib
+import ipaddress
 import json
 import os
 import platform
+import re
 import socket
+import subprocess
+import sys
 
 UDP_PORT = 50100   # discovery
 TCP_PORT = 50101   # file transfer
 BEACON_INTERVAL = 1.0
-PEER_TIMEOUT = 4.0
+PEER_TIMEOUT = 10.0  # hotspots can delay broadcasts
 CHUNK = 64 * 1024
 PREFIX = "HANDSHAKE"
 
@@ -77,11 +81,33 @@ def unique_path(folder, name):
 
 
 def local_ip():
+    """Best LAN address to show and put in the QR code."""
+    ips = []
     s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
     try:
-        s.connect(("8.8.8.8", 80))
-        return s.getsockname()[0]
+        s.connect(("8.8.8.8", 80))  # nothing is sent; this picks the default interface
+        ips.append(s.getsockname()[0])
     except OSError:
-        return "127.0.0.1"
+        pass
     finally:
         s.close()
+    try:
+        ips += [a[4][0] for a in socket.getaddrinfo(socket.gethostname(), None, socket.AF_INET)]
+    except OSError:
+        pass
+    if sys.platform != "win32":
+        cmd = "/sbin/ifconfig" if os.path.exists("/sbin/ifconfig") else "ifconfig"
+        try:
+            out = subprocess.run([cmd], capture_output=True, text=True, timeout=2).stdout
+            ips += re.findall(r"inet (\d+\.\d+\.\d+\.\d+)", out)
+        except (OSError, subprocess.SubprocessError):
+            pass
+
+    def rank(ip):
+        # 192.0.0.x is the iPhone hotspot's IPv4 translation address, not reachable by others
+        if ip.startswith(("127.", "169.254.", "192.0.0.")):
+            return 2
+        return 0 if ipaddress.ip_address(ip).is_private else 1
+
+    ips = list(dict.fromkeys(ips))
+    return min(ips, key=rank) if ips else "127.0.0.1"

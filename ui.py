@@ -359,7 +359,10 @@ class App:
         self.t_start = 0
         self.draw_drop()
         if "error" in r:
-            self.show(f"Couldn't reach {name}", r["error"], 0, title_fg=BAD)
+            hint = r["error"]
+            if "timed out" in hint or "refused" in hint:
+                hint = "Their firewall may be blocking it. Allow Python on their computer."
+            self.show(f"Couldn't reach {name}", hint, 0, title_fg=BAD)
         elif not r["accepted"]:
             self.show(f"{name} declined", "Nothing was sent", 0, title_fg=BAD)
         elif r["ok"]:
